@@ -59,6 +59,12 @@ checks that the bundled tool version stated in an extension's README matches the
 pin in its `requirements.txt`. It is read-only and uses only Bash and GNU
 `grep`.
 
+## Dependabot auto-merge
+
+The [dependabot-auto-merge action](actions/dependabot-auto-merge/README.md)
+enables squash auto-merge on Dependabot pull requests with allowed update types.
+It does not approve pull requests; required reviews and checks still apply.
+
 ## Repository contents
 
 | Path                                                                                               | Purpose                                                                            |
@@ -79,6 +85,8 @@ pin in its `requirements.txt`. It is read-only and uses only Bash and GNU
 | [smoke-check-submodule-updated-action.yml](.github/workflows/smoke-check-submodule-updated-action.yml) | Linux/Windows regression tests and composite action smoke tests.                   |
 | [actions/check-readme-tool-version/](actions/check-readme-tool-version/README.md)                   | Check that a README's bundled tool version matches its requirements pin.            |
 | [smoke-check-readme-tool-version-action.yml](.github/workflows/smoke-check-readme-tool-version-action.yml) | Composite action smoke tests against matching and mismatching fixtures.       |
+| [actions/dependabot-auto-merge/](actions/dependabot-auto-merge/README.md)                           | Enable auto-merge on Dependabot pull requests with allowed update types.            |
+| [smoke-dependabot-auto-merge-action.yml](.github/workflows/smoke-dependabot-auto-merge-action.yml) | Composite action smoke test for events not created by Dependabot.                  |
 
 ## Local development and validation
 

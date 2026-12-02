@@ -1,0 +1,59 @@
+name: Dependabot auto-merge
+description: Enable auto-merge on Dependabot pull requests whose update type is allowed.
+
+inputs:
+  github-token:
+    description: Token that can enable auto-merge on the caller's pull request.
+    default: ${{ github.token }}
+  update-types:
+    description: Space-separated Dependabot update types to auto-merge.
+    default: version-update:semver-major version-update:semver-minor version-update:semver-patch
+
+outputs:
+  update-type:
+    description: Update type reported by Dependabot, empty if unknown or skipped.
+    value: ${{ steps.metadata.outputs.update-type }}
+  enabled:
+    description: "true if auto-merge was enabled, otherwise false."
+    value: ${{ steps.merge.outputs.enabled || 'false' }}
+
+runs:
+  using: composite
+  steps:
+    - name: Require a Dependabot pull request
+      id: guard
+      shell: bash
+      env:
+        EVENT_NAME: ${{ github.event_name }}
+        ACTOR: ${{ github.actor }}
+        PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+      run: |
+        if [[ "$EVENT_NAME" == pull_request && "$ACTOR" == 'dependabot[bot]' && "$PR_AUTHOR" == 'dependabot[bot]' ]]; then
+          echo "dependabot=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "::notice::Not a pull_request event opened and updated by Dependabot; skipping."
+          echo "dependabot=false" >> "$GITHUB_OUTPUT"
+        fi
+    - name: Read Dependabot metadata
+      id: metadata
+      if: steps.guard.outputs.dependabot == 'true'
+      uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      with:
+        github-token: ${{ inputs.github-token }}
+    - name: Enable auto-merge
+      id: merge
+      if: steps.guard.outputs.dependabot == 'true'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        PR_URL: ${{ github.event.pull_request.html_url }}
+        UPDATE_TYPE: ${{ steps.metadata.outputs.update-type }}
+        UPDATE_TYPES: ${{ inputs.update-types }}
+      run: |
+        if [[ -n "$UPDATE_TYPE" && " $UPDATE_TYPES " == *" $UPDATE_TYPE "* ]]; then
+          gh pr merge --auto --squash "$PR_URL"
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "::notice::Update type '${UPDATE_TYPE:-<none>}' is not in '$UPDATE_TYPES'; leaving auto-merge off."
+          echo "enabled=false" >> "$GITHUB_OUTPUT"
+        fi

@@ -1,0 +1,32 @@
+name: Validate Dependabot auto-merge action
+
+on:
+  push:
+    paths:
+      - actions/dependabot-auto-merge/**
+      - .github/workflows/smoke-dependabot-auto-merge-action.yml
+  pull_request:
+    paths:
+      - actions/dependabot-auto-merge/**
+      - .github/workflows/smoke-dependabot-auto-merge-action.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Run on an event not created by Dependabot
+        id: skip
+        uses: ./actions/dependabot-auto-merge
+      - name: Verify the action skipped
+        env:
+          ENABLED: ${{ steps.skip.outputs.enabled }}
+          UPDATE_TYPE: ${{ steps.skip.outputs.update-type }}
+        run: |
+          test "$ENABLED" = false
+          test -z "$UPDATE_TYPE"
